@@ -155,25 +155,32 @@ allocate_pages(size_t payload_size, size_t *n_allocated) {
   uintptr_t base = heap_size;
   uintptr_t preallocated = 0, grow = 0;
 
-  if (!walloc_heap_size) {
+  size_t next_heap_size = walloc_heap_size;
+  if (!next_heap_size) {
     // We are allocating the initial pages, if any.  We skip the first 64 kB,
     // then take any additional space up to the memory size.
     uintptr_t heap_base = align((uintptr_t)&__heap_base, PAGE_SIZE);
     preallocated = heap_size - heap_base; // Preallocated pages.
-    walloc_heap_size = preallocated;
+    next_heap_size = preallocated;
     base -= preallocated;
   }
 
   if (preallocated < needed) {
     // Always grow the walloc heap at least by 50%.
-    grow = align(max(walloc_heap_size / 2, needed - preallocated),
-                 PAGE_SIZE);
-    ASSERT(grow);
+    size_t min_grow = max(next_heap_size / 2, needed - preallocated);
+    if (min_grow > ((size_t)-1) - (PAGE_SIZE - 1)) {
+      return NULL;
+    }
+    grow = align(min_grow, PAGE_SIZE);
+    if (!grow) {
+      return NULL;
+    }
     if ((long)__builtin_wasm_memory_grow(0, grow >> PAGE_SIZE_LOG_2) == -1) {
       return NULL;
     }
-    walloc_heap_size += grow;
+    next_heap_size += grow;
   }
+  walloc_heap_size = next_heap_size;
   
   struct page *ret = (struct page *)base;
   size_t size = grow + preallocated;
@@ -435,6 +442,9 @@ allocate_large(size_t size) {
   
 export void*
 malloc(size_t size) {
+  if (size > ((size_t)-1) - PAGE_SIZE - PAGE_HEADER_SIZE - LARGE_OBJECT_HEADER_SIZE) {
+    return NULL;
+  }
   size_t granules = size_to_granules(size);
   enum chunk_kind kind = granules_to_chunk_kind(granules);
   return (kind == LARGE_OBJECT) ? allocate_large(size) : allocate_small(kind);
@@ -452,7 +462,7 @@ free(void *ptr) {
     large_objects = obj;
     allocate_chunk(page, chunk, FREE_LARGE_OBJECT);
     pending_large_object_compact = 1;
-  } else {
+  } else if (kind < SMALL_OBJECT_CHUNK_KINDS) {
     size_t granules = kind;
     struct freelist **loc = get_small_object_freelist(granules);
     struct freelist *obj = ptr;
