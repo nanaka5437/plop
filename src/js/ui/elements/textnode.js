@@ -21,9 +21,9 @@ class TextNode extends Element {
                 const char = lines[y].charAt(x);
                 this.glyphs.push({
                     drawable: Glyph.create(char, this.scale),
-                    pivot: new Vec2(ox, 0)
+                    pivot: new Vec2(ox, y * 10 * this.scale)
                 });
-                ox += Glyph.kerning[char] * this.scale + 2;
+                ox += (Glyph.kerning[char] ?? Glyph.kerning[' ']) * this.scale + 2;
             }
             if(ox > largestOffsetX) largestOffsetX = ox;
         }
