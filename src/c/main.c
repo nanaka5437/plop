@@ -22,11 +22,17 @@ Element *updatingElement = NULL;
 F32 FSCALE;
 
 export void changeScene(U8 scene) {
-    U32 fi = fluid.size * fluid.size;
+    if(!cells || !fluid.density) return;
+    if(scene > SCENES) scene = 0;
+    U32 fi = (U32)fluid.size * (U32)fluid.size;
     while(fi-->0) {
         fluid.density[fi] = 5.0f;
         fluid.vx[fi] = 0.0f;
         fluid.vy[fi] = 0.0f;
+    }
+    U32 ci = (U32)width * (U32)height;
+    while(ci --> 0) {
+        cells[ci].temperature = 5.0f;
     }
     clearSubatomics();
     scenes[scene ? scene - 1 : randomU8() % SCENES]();
@@ -257,14 +263,14 @@ export void tick() {
 }
 
 
-void line(U16 x0, U16 y0, U16 x1, U16 y1, U32 clr) {
-    int dx = ABS(x1 - x0), sx = x0 < x1 ? 1 : -1;
-    int dy = -ABS(y1 - y0), sy = y0 < y1 ? 1 : -1; 
-    int err = dx + dy, e2;
-    
+void line(I32 x0, I32 y0, I32 x1, I32 y1, U32 clr) {
+    I32 dx = ABS(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    I32 dy = -ABS(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    I32 err = dx + dy, e2;
+
     for(;;) {
-        if(y0 < 0 || y0 >= height || x0 < 0 || x0 >= width) break;
-        imageData[y0 * width + x0] |= clr;
+        if(y0 < 0 || y0 >= (I32)height || x0 < 0 || x0 >= (I32)width) break;
+        imageData[(U32)y0 * (U32)width + (U32)x0] |= clr;
         if(x0 == x1 && y0 == y1) break;
         e2 = 2 * err;
         if(e2 >= dy) { err += dy; x0 += sx; }
@@ -323,7 +329,7 @@ export void draw() {
                 U16 y = MIN(height - 1, (U16)((fy + 0.5f) * FSCALE));
                 U8 val = MIN(255, (fvx * fvx + fvy * fvy));
                 Color clr = {.a = 0xff, .r = val, .g = val, .b = val};
-                line(x, y, x + fvx, y + fvy, clr.value);
+                line((I32)x, (I32)y, (I32)((F32)x + fvx), (I32)((F32)y + fvy), clr.value);
             }
         }
     }

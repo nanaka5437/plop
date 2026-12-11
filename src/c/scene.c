@@ -18,7 +18,9 @@ void dirt_scene(void) {
         Cell *target = &cells[i];
         if(getType(target) != EMPTY) freeCell(target);
 
-        if(target->y >= height - 100 && randEveryU8(4)) spawnElement(target, target->y >= height - 50 ? COBBLESTONE : DIRT);
+        U16 dirtTop = height > 100 ? height - 100 : 0;
+        U16 cobbleTop = height > 50 ? height - 50 : 0;
+        if(target->y >= dirtTop && randEveryU8(4)) spawnElement(target, target->y >= cobbleTop ? COBBLESTONE : DIRT);
     }
 
     Cell *seedCell = getCell(randomU32() % width, 0);
@@ -31,8 +33,11 @@ void snow_scene(void) {
         Cell *target = &cells[i];
         if(getType(target) != EMPTY) freeCell(target);
         fluid.density[target->fluidInd] = -4.0f;
+        target->temperature = -4.0f;
 
-        if(target->y >= height - 100 && randEveryU8(4)) spawnElement(target, target->y >= height - 50 ? DIRT : SNOW);
+        U16 snowTop = height > 100 ? height - 100 : 0;
+        U16 dirtTop = height > 50 ? height - 50 : 0;
+        if(target->y >= snowTop && randEveryU8(4)) spawnElement(target, target->y >= dirtTop ? DIRT : SNOW);
         if(target->y < 30 && randEveryU8(4)) {
             spawnElement(target, STEAM);
             target->el->r0 = randomU8() % 8 + 4;
@@ -47,14 +52,15 @@ void sand_scene(void) {
         Cell *target = &cells[i];
         if(getType(target) != EMPTY) freeCell(target);
 
-        if(target->y >= height - 100 && randEveryU8(4)) {
+        U16 sandTop = height > 100 ? height - 100 : 0;
+        if(target->y >= sandTop && randEveryU8(4)) {
             if((!right && target->x >= width / 3) || (right && target->x <= width - width / 3)) spawnElement(target, SAND);
             else spawnElement(target, WATER);
         }
     }
 }
 
-inline F32 nonPeriodicWave(F32 x) {
+static inline F32 nonPeriodicWave(F32 x) {
     return env_sin(x * 2) + env_sin(x * 3.14159265);
 }
 
@@ -66,7 +72,8 @@ U16 mountainSample(F32 offset, U16 x) {
         y += ABS(nonPeriodicWave(samplePoint)) * 50 * (1.0f / i);
     }
 
-    return height - (U16)y;
+    U16 yi = (U16)y;
+    return yi >= height ? 0 : height - yi;
 }
 
 void mountain_scene(void) {
@@ -81,7 +88,7 @@ void mountain_scene(void) {
             Cell *target = &cells[x + y * width];
             U16 diff = y - oy;
 
-            if(y < 300) fluid.density[target->fluidInd] = -5.0f;
+            if(y < 300) { fluid.density[target->fluidInd] = -5.0f; target->temperature = -5.0f; }
 
             if(diff < 8) {
                 spawnElement(target, y >= 280 ? DIRT : SNOW);

@@ -1,7 +1,7 @@
 #include "color.h"
 
 U8 toU8(F32 n) {
-    return MIN(255, n * 256);
+    return (U8)CLAMP(n * 256.0f, 0.0f, 255.0f);
 }
 
 F32 hueToRGB(F32 p, F32 q, F32 t) {

@@ -7,7 +7,8 @@
 #include "random.h"
 
 export F32 getTemp(U16 x, U16 y) {
-    return cells[y * width + x].temperature;
+    Cell *target = getCell(x, y);
+    return target ? target->temperature : 0.0f;
 }
 
 export void fluidVelocity(U16 x, U16 y, F32 vx, F32 vy) {
@@ -23,6 +24,7 @@ export U32 getNSubatomics(void) {
 }
 
 export void applyPaint(U16 mx, U16 my, ElementType type, U8 areaOfEffect) {
+    if(type <= EMPTY || type >= type_length) return;
     if((type == PHOTON || type == ELECTRON || type == PROTON) && nSubatomics >= MAX_SUBATOMICS) return;
 
     for(I16 y = -areaOfEffect; y <= areaOfEffect; ++y) {
@@ -83,10 +85,13 @@ static _Bool storedCellType(ElementType type) {
 }
 
 export IOCanvas* exportData(void) {
-    U32 len = width * height;
+    if(!cells || width == 0 || width != height || (width % 75) != 0 || (width / 75) > 20) {
+        return NULL;
+    }
+    U32 len = (U32)width * (U32)height;
     U32 nonEmptyCells = 0;
     for(U32 i = 0; i < len; ++i) {
-        if(cells[i].el) nonEmptyCells += 1;
+        if(cells[i].el && storedCellType(cells[i].el->type)) nonEmptyCells += 1;
     }
 
     U32 fluidCount = fluid.size * fluid.size;
@@ -107,7 +112,7 @@ export IOCanvas* exportData(void) {
     U32 i = len;
     U32 ci = 0;
     while(i --> 0) {
-        if(cells[i].el && cells[i].el->type > EMPTY) {
+        if(cells[i].el && storedCellType(cells[i].el->type)) {
             ioCells[ci].index = i;
             ioCells[ci].el.type =               cells[i].el->type;
             ioCells[ci].el.rv =                 cells[i].el->rv;
@@ -172,6 +177,7 @@ export _Bool importData(IOCanvas *canvas, U32 byteLength) {
            ABS(cell->el.sbpx) > 32767 || ABS(cell->el.sbpy) > 32767 ||
            ((type == DEBRIS || type == CLONER || type == UNBREAKABLECLONER || type == PUMP) &&
             cell->el.r0 >= type_length) ||
+           ((type == CLONER || type == UNBREAKABLECLONER) && cell->el.r0 == EMPTY) ||
            (type == DEBRIS && !storedCellType(cell->el.r0)) ||
            (type == PUMP && cell->el.r0 && (!storedCellType(cell->el.r0) || cell->el.rv >= 8))) {
             valid = 0;
@@ -202,6 +208,11 @@ export _Bool importData(IOCanvas *canvas, U32 byteLength) {
         fluid.vx[fi] =      fvx[fi];
         fluid.vy[fi] =      fvy[fi];
         fluid.density[fi] = tmp[fi];
+    }
+
+    U32 ci = cellCount;
+    while(ci --> 0) {
+        cells[ci].temperature = fluid.density[cells[ci].fluidInd];
     }
 
     return 1;

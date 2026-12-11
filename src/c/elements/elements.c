@@ -143,17 +143,17 @@ void moveVertically(Cell *source, I16 distance, _Bool (*callback)(Element *, Cel
     }
 }
 
-void lineMove(U16 x0, U16 y0, I16 x1, I16 y1, _Bool (*callback)(Element *, Cell *, Cell *)) {
-    if(!callback || x0 < 0 || x0 >= width || y0 < 0 || y0 >= height) return;
+void lineMove(U16 x0, U16 y0, I32 x1, I32 y1, _Bool (*callback)(Element *, Cell *, Cell *)) {
+    if(!callback || x0 >= width || y0 >= height) return;
     if(x1 < 0) x1 = 0;
-    else if(x1 >= width) x1 = width - 1;
+    else if(x1 >= (I32)width) x1 = (I32)width - 1;
     if(y1 < 0) y1 = 0;
-    else if(y1 >= height) y1 = height - 1;
-    if(x0 == x1 && y0 == y1) return;
+    else if(y1 >= (I32)height) y1 = (I32)height - 1;
+    if((I32)x0 == x1 && (I32)y0 == y1) return;
 
-    I16 dx = ABS(x1 - x0), sx = x0 < x1 ? 1 : -1;
-    I16 dy = -ABS(y1 - y0), sy = y0 < y1 ? 1 : -1; 
-    I16 err = dx + dy, e2;
+    I32 dx = ABS(x1 - (I32)x0), sx = (I32)x0 < x1 ? 1 : -1;
+    I32 dy = -ABS(y1 - (I32)y0), sy = (I32)y0 < y1 ? 1 : -1;
+    I32 err = dx + dy, e2;
 
     Cell *source = &cells[y0 * width + x0];
     
@@ -371,7 +371,7 @@ void setup_cells() {
                 elementLookup[i].colors[j] = hslToRgb((HSL){
                     .hue = i == PELLET || i == FIREWORK ? randomF32() : base.hue + (randomF32() * 0.05 - 0.025),
                     .sat = base.sat,
-                    .lig = base.lig + (randomF32() * 0.5 - 0.25)
+                    .lig = CLAMP(base.lig + (randomF32() * 0.5f - 0.25f), 0.0f, 1.0f)
                 });
             }
         }
