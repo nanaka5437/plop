@@ -328,11 +328,15 @@ export void draw() {
             Color clr;
             switch(el->type) {
                 case DEBRIS :
-                    clr = elementLookup[el->r0].colors[el->color];
+                    if(el->r0 > EMPTY && el->r0 < type_length) {
+                        clr = elementLookup[el->r0].colors[el->color & 7];
+                        break;
+                    }
+                    clr = elementLookup[el->type].colors[el->color & 7];
                     break;
                 case PUMP :
-                    if(el->r0) {
-                        clr = elementLookup[el->r0].colors[el->rv];
+                    if(el->r0 > EMPTY && el->r0 < type_length) {
+                        clr = elementLookup[el->r0].colors[el->rv & 7];
                         break;
                     }
                 default : 
@@ -432,11 +436,15 @@ export void prepareGPUFrame() {
             Color clr;
             switch(el->type) {
                 case DEBRIS :
-                    clr = elementLookup[el->r0].colors[el->color];
+                    if(el->r0 > EMPTY && el->r0 < type_length) {
+                        clr = elementLookup[el->r0].colors[el->color & 7];
+                        break;
+                    }
+                    clr = elementLookup[el->type].colors[el->color & 7];
                     break;
                 case PUMP :
-                    if(el->r0) {
-                        clr = elementLookup[el->r0].colors[el->rv];
+                    if(el->r0 > EMPTY && el->r0 < type_length) {
+                        clr = elementLookup[el->r0].colors[el->rv & 7];
                         break;
                     }
                 default :

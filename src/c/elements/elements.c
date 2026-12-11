@@ -20,8 +20,10 @@ export void freeCell(Cell *c) {
 }
 
 export void spawnElement(Cell *cell, ElementType type) {
+    if(!cell || type <= EMPTY || type >= type_length) return;
     if(cell->el) freeCell(cell);
     Element *el = malloc(sizeof (Element));
+    if(!el) return;
     el->type = type;
     el->scorched = 0;
     el->halted = 0;

@@ -29,6 +29,10 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
             }
         }
     } else {
+        if(el->r0 <= EMPTY || el->r0 >= type_length || el->r0 == CLONER || el->r0 == UNBREAKABLECLONER) {
+            el->r0 = 0;
+            return;
+        }
         for(U8 i = 0; i < 8; ++i) {
             if(!neighbors[i]) continue;
             if(randEveryU8(2)) {
@@ -48,6 +52,7 @@ ElementInfo VARPOST(info) = {
 
     .state = s_UNKNOWN,
     .weight = 255,
+    .isStatic = 1,
     .explosionResistance = 255,
     .baseColor = TOHSL(350, 88, 44)
 };

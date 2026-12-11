@@ -108,10 +108,18 @@ void tickSubatomics(void) {
                     break;
                 case VOID : 
                     goto DELETE_PARTICLE;
+                case NEUTRON :
+                    freeCell(cell);
+                    spawnElement(cell, STEAM);
+                    goto DELETE_PARTICLE;
                 case CLONER :
-                    if(randEveryU8(255)) cell->el->r0 = randomU8() % type_length;
+                    if(randEveryU8(255)) {
+                        ElementType picked = (ElementType)(2 + (randomU8() % (type_length - 2)));
+                        if(picked != CLONER && picked != UNBREAKABLECLONER) cell->el->r0 = picked;
+                    }
                 case UNBREAKABLECLONER :
                     if(cell->el->r0 == 0) cell->el->r0 = ELECTRON;
+                case PUMP :
                 case ELECTRON :
                 case PHOTON :
                 case PROTON :
