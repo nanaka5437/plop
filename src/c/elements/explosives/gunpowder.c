@@ -26,7 +26,7 @@ _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
 void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     if(el->r0) {
         freeCell(cell);
-        explode(cell->x, cell->y, el->rv % 20);
+        explode(cell->x, cell->y, (el->rv % 20) + 1);
         return;
     }
     if(!attempt_gunpowder(el, cell, getCell(x, y + 1))) {

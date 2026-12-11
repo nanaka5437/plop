@@ -30,7 +30,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
         el->rv -= 1;
         if(el->rv == 0) {
             freeCell(cell);
-            explode(cell->x, cell->y, randomU8() % 15);
+            explode(cell->x, cell->y, (randomU8() % 15) + 1);
 
             /* 
             PHOTONS have a chance of spawning into freed up element memory, 

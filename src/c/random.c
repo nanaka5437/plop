@@ -43,10 +43,12 @@ _Bool randomBool(void) {
 }
 
 _Bool randEveryU8(U8 n) {
+    if(n == 0) return 0;
     return randomU8() % n == 0;
 }
 
 _Bool randEveryU32(U32 n) {
+    if(n == 0) return 0;
     return randomU32() % n == 0;
 }
 

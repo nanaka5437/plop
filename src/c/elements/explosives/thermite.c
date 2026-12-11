@@ -8,16 +8,20 @@
 
 void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     if(el->r0) {
-        if(el->r0 == 1) {
-            freeCell(cell);
-            return;
+        el->rv -= 1;
+        if(el->rv == 0) {
+            el->r0 -= 1;
+            if(el->r0 == 0) {
+                freeCell(cell);
+                return;
+            }
         }
 
         APPROACHIFMORE(fluid.vy[cell->fluidInd], -10.0f, 0.6);
 
         if(randEveryU8(255)) {
             freeCell(cell);
-            explode(cell->x, cell->y, el->rv % 20);
+            explode(cell->x, cell->y, (el->rv % 20) + 1);
             return;
         }
 

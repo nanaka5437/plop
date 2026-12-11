@@ -230,7 +230,7 @@ void explosionRay(U16 x0, U16 y0, I16 x1, I16 y1, U8 power) {
                 }
             } else {
                 curPower -= 1;
-                if(randEveryU8(power - curPower + 1)) {
+                if(randEveryU32((U32)power - (U32)curPower + 1U)) {
                     spawnElement(source, FIRE);
                     source->el->rv %= 30;
                 }
