@@ -1,6 +1,22 @@
+function replaceCanvasFor2D(canvas) {
+    if(canvas && canvas.parentNode && typeof canvas.cloneNode === 'function') {
+        const fresh = canvas.cloneNode(false);
+        canvas.parentNode.replaceChild(fresh, canvas);
+        return fresh;
+    }
+    return canvas;
+}
+
 class Canvas2DRenderer {
     constructor(canvas) {
-        this.ctx = canvas.getContext('2d');
+        let target = canvas;
+        let ctx = target.getContext('2d');
+        if(!ctx) {
+            target = replaceCanvasFor2D(canvas);
+            ctx = target.getContext('2d');
+        }
+        this.canvas = target;
+        this.ctx = ctx;
     }
 
     resize() {}
@@ -22,17 +38,26 @@ class WebGPURenderer {
         if(!adapter) throw new Error('No WebGPU adapter found');
 
         const device = await adapter.requestDevice();
-        device.lost.then(info => recordDebug('webgpu-device-lost', `${info.reason}: ${info.message}`));
+        const format = navigator.gpu.getPreferredCanvasFormat();
+        const renderer = new WebGPURenderer(canvas, device, null, format);
         const context = canvas.getContext('webgpu');
         if(!context) throw new Error('Could not create a WebGPU canvas context');
-
-        return new WebGPURenderer(canvas, device, context, navigator.gpu.getPreferredCanvasFormat());
+        renderer.context = context;
+        renderer.context.configure({device: renderer.device, format: renderer.format, alphaMode: 'opaque'});
+        device.lost.then(info => {
+            renderer.lost = true;
+            if(typeof recordDebug === 'function') {
+                recordDebug('webgpu-device-lost', `${info.reason}: ${info.message}`);
+            }
+        });
+        return renderer;
     }
 
     constructor(canvas, device, context, format) {
         this.canvas = canvas;
         this.device = device;
         this.context = context;
+        this.lost = false;
         this.format = format;
         this.sampler = device.createSampler({magFilter: 'nearest', minFilter: 'nearest'});
         this.pipeline = device.createRenderPipeline({
@@ -155,7 +180,7 @@ class WebGPURenderer {
 
     resize(fluidSize = 75) {
         this.retireAfterPresent(this.texture, this.baseBuffer, this.temperatureBuffer);
-        this.context.configure({device: this.device, format: this.format, alphaMode: 'opaque'});
+        if(this.context) this.context.configure({device: this.device, format: this.format, alphaMode: 'opaque'});
         this.texture = this.device.createTexture({
             size: [this.canvas.width, this.canvas.height],
             format: 'rgba8unorm',
