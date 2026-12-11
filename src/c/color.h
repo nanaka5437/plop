@@ -21,7 +21,7 @@ typedef struct HSL {
     F32 lig;
 } HSL;
 
-inline U8 toU8(F32 n);
+U8 toU8(F32 n);
 F32 hueToRGB(F32 p, F32 q, F32 t);
 Color hslToRgb(HSL hsl);
 

@@ -160,7 +160,7 @@ void moveElement(Cell *source, Cell *target);
 void swapElements(Cell *source, Cell *target);
 void moveHorizontally(Cell *source, I16 distance, _Bool (*callback)(Element *, Cell *, Cell *));
 void moveVertically(Cell *source, I16 distance, _Bool (*callback)(Element *, Cell *, Cell *));
-void lineMove(U16 x0, U16 y0, I16 x1, I16 y1, _Bool (*callback)(Element *, Cell *, Cell *));
+void lineMove(U16 x0, U16 y0, I32 x1, I32 y1, _Bool (*callback)(Element *, Cell *, Cell *));
 void explode(U16 cx, U16 cy, U8 radius);
 void update_liquid(Cell *c);
 void update_flammable(Cell *c);
