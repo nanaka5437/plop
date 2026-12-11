@@ -1,4 +1,4 @@
-const canvas = document.getElementById('canvas');
+let canvas = document.getElementById('canvas');
 
 let wasm;
 let __memoryLen = 0;
@@ -697,7 +697,7 @@ void async function main() {
     .then(async ({instance}) => {
         wasm = instance;
         renderer = await createRenderer(canvas);
-    if(renderer.canvas && renderer.canvas !== canvas) canvas = renderer.canvas;
+        if(renderer.canvas && renderer.canvas !== canvas) canvas = renderer.canvas;
         window.plopRenderer = renderer.isWebGPU ? 'webgpu' : 'canvas2d';
         const seed = new Uint32Array(6);
         crypto.getRandomValues(seed);
@@ -782,7 +782,7 @@ async function loop() {
             wasm.exports.draw();
             refreshMemoryViews();
             renderer.present(imageData, renderBaseData, renderTemperatureData);
-        }
+        } else throw error;
     }
 
     if(profilingEnabled) {
