@@ -15,7 +15,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
             spawnElement(target, NEUTRON);
         }
 
-        el->rv -= 1;
+        if(el->rv > 0) el->rv -= 1;
         if(el->rv == 0) {
             freeCell(cell);
             spawnElement(cell, PLUTONIUM);
@@ -39,8 +39,13 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     } else el->halted = 0;
 }
 
+void VARPREF(init)(Element *el) {
+    if(el->rv == 0) el->rv = 1;
+}
+
 ElementInfo VARPOST(info) = {
     .handler = VARPREF(update),
+    .init = VARPREF(init),
 
     .state = s_SOLID,
     .solid = (SolidInfo){
