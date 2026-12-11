@@ -37,7 +37,16 @@ async function readbackTest() {
     console.log('PASS GPU readback survives detached Wasm input views');
 }
 async function loopTest() {
-    const {instance} = await WebAssembly.instantiate(fs.readFileSync(path.join(root, 'work/tests/sim.wasm')), {
+    const wasmPath = path.join(root, 'work/tests/sim.wasm');
+    if(!fs.existsSync(wasmPath)) {
+        const {execFileSync} = require('node:child_process');
+        try {
+            execFileSync(process.execPath, [path.join(root, 'tests/regressions.cjs')], {cwd: root, stdio: 'pipe'});
+        } catch(err) {
+            throw new Error(`Missing ${wasmPath}; run "node tests/regressions.cjs" (requires clang) before webgpu-regressions.cjs.`);
+        }
+    }
+    const {instance} = await WebAssembly.instantiate(fs.readFileSync(wasmPath), {
         env: {log() {}, cos: Math.cos, sin: Math.sin, atan2: Math.atan2}
     });
     const e = instance.exports;

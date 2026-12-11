@@ -1,4 +1,4 @@
-const canvas = document.getElementById('canvas');
+let canvas = document.getElementById('canvas');
 
 let wasm;
 let __memoryLen = 0;
@@ -726,6 +726,7 @@ void async function main() {
     .then(async ({instance}) => {
         wasm = instance;
         renderer = await createRenderer(canvas);
+        if(renderer.canvas && renderer.canvas !== canvas) canvas = renderer.canvas;
         window.plopRenderer = renderer.isWebGPU ? 'webgpu' : 'canvas2d';
         const seed = new Uint32Array(6);
         crypto.getRandomValues(seed);
@@ -785,11 +786,18 @@ async function loop() {
         if(renderer.isWebGPU) {
             simulationBusy = true;
             try {
+                if(renderer.lost) throw new Error('WebGPU device lost');
                 wasm.exports.tickGPUFluid();
                 refreshMemoryViews();
                 const density = await renderer.stepFluid(fluidDensity, fluidVelocityX, fluidVelocityY);
                 refreshMemoryViews();
                 fluidDensity.set(density);
+            } catch(error) {
+                console.warn('WebGPU step failed; falling back to Canvas 2D.', error);
+                if(typeof recordDebug === 'function') recordDebug('webgpu-fallback', String(error));
+                renderer = new Canvas2DRenderer(canvas);
+                if(renderer.canvas && renderer.canvas !== canvas) canvas = renderer.canvas;
+                wasm.exports.draw();
             } finally {
                 simulationBusy = false;
             }
@@ -797,7 +805,18 @@ async function loop() {
     }
     refreshMemoryViews();
     const tickEnd = profilingEnabled ? performance.now() : 0;
-    renderer.present(imageData, renderBaseData, renderTemperatureData);
+    try {
+        renderer.present(imageData, renderBaseData, renderTemperatureData);
+    } catch(error) {
+        if(renderer.isWebGPU) {
+            console.warn('WebGPU present failed; falling back to Canvas 2D.', error);
+            renderer = new Canvas2DRenderer(canvas);
+            if(renderer.canvas && renderer.canvas !== canvas) canvas = renderer.canvas;
+            wasm.exports.draw();
+            refreshMemoryViews();
+            renderer.present(imageData, renderBaseData, renderTemperatureData);
+        } else throw error;
+    }
 
     if(profilingEnabled) {
         profilingTotals.draw += drawEnd - drawStart;
