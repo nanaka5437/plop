@@ -40,6 +40,7 @@ function importData(compressed) {
         canvas.height = size * 75;
         renderer.resize(wasm.exports.getFluidSize());
         refreshImageData();
+        if(typeof updateRendererTooltip === 'function') updateRendererTooltip();
     } catch(e) {
         console.error(e);
         console.error('Invalid File!');

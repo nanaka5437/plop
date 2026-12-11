@@ -92,6 +92,7 @@ function setSize(n) {
     renderer.resize(wasm.exports.getFluidSize());
     recordDebug('resize-after-renderer');
     refreshImageData();
+    updateRendererTooltip();
     recordDebug('resize-complete');
 }
 
@@ -180,7 +181,8 @@ const controls = [
             } else {
                 resizeMenuOpen = true;
                 const {top,left,right,bottom} = canvas.getBoundingClientRect();
-                const scaleF = Math.min(window.innerWidth) < 741 ? range(Math.min(window.innerWidth) / 741, 0.1, 1.5) : 2;
+                const minDim = Math.min(window.innerWidth, window.innerHeight);
+                const scaleF = minDim < 741 ? range(minDim / 741, 0.1, 1.5) : 2;
                 const description = new TextNode('Resize canvas', 1.8 * scaleF, new Vec2(left + (right - left) / 2, top + (bottom - top) / 2 - 60 * scaleF), 'center');
                 renderList.push(description);
 
@@ -219,10 +221,10 @@ const controls = [
                 });
                 cancel.on('mousedown', () => {
                     resizeMenuOpen = false;
-                    renderList.splice(renderList.indexOf(cancel), 1);
-                    renderList.splice(renderList.indexOf(description), 1);
+                    removeFromRenderList(cancel);
+                    removeFromRenderList(description);
                     for(const button of buttons) {
-                        renderList.splice(renderList.indexOf(button), 1);
+                        removeFromRenderList(button);
                     }
                 })
                 renderList.push(cancel);
@@ -302,7 +304,8 @@ const controls = [
                         history.pushState({}, '', '/plop/' + id + '/');
 
                         const {top,left,right,bottom} = canvas.getBoundingClientRect();
-                        const scaleF = Math.min(window.innerWidth) < 741 ? range(Math.min(window.innerWidth) / 741, 0.1, 1.5) : 2;
+                        const minDim = Math.min(window.innerWidth, window.innerHeight);
+                const scaleF = minDim < 741 ? range(minDim / 741, 0.1, 1.5) : 2;
                         const description = new TextNode('Upload Successful', 1.8 * scaleF, new Vec2(left + (right - left) / 2, top + (bottom - top) / 2 - 60 * scaleF), 'center');
                         renderList.push(description);
                         const buttonWidths = 4 * scaleF + new Button('Copy Link', scaleF * 1.2, new Vec2()).width + new Button('Close', scaleF * 1.2, new Vec2()).width;
@@ -343,9 +346,9 @@ const controls = [
                         });
                         closeButton.on('mousedown', () => {
                             isUploading = false;
-                            renderList.splice(renderList.indexOf(description), 1);
-                            renderList.splice(renderList.indexOf(copyURLButton), 1);
-                            renderList.splice(renderList.indexOf(closeButton), 1);
+                            removeFromRenderList(description);
+                            removeFromRenderList(copyURLButton);
+                            removeFromRenderList(closeButton);
                         });
                         renderList.push(closeButton);
                     })
@@ -370,13 +373,26 @@ const controls = [
 const eventhandler = new EventHandler();
 
 let infoNode;
+let rendererTooltipNode;
+
+function removeFromRenderList(el) {
+    const idx = renderList.indexOf(el);
+    if(idx !== -1) renderList.splice(idx, 1);
+}
+
+function updateRendererTooltip() {
+    if(!rendererTooltipNode || !wasm || !renderer) return;
+    rendererTooltipNode.changeText(`${renderer.isWebGPU ? 'WEBGPU' : 'CANVAS2D'} RENDERING - FLUID ${wasm.exports.getFluidSize()}²`);
+}
 
 window.constructUI = (renderList) => {
     resizeMenuOpen = false;
+    isUploading = false;
     lastSelected = lookup[enumToString[elementInBrush]].name || enumToString[elementInBrush];
     const {top,left,right,bottom} = canvas.getBoundingClientRect();
 
-    const scaleF = Math.min(window.innerWidth) < 741 ? range(Math.min(window.innerWidth) / 741, 0.1, 1.5) : 2;
+    const minDim = Math.min(window.innerWidth, window.innerHeight);
+                const scaleF = minDim < 741 ? range(minDim / 741, 0.1, 1.5) : 2;
     let catX = 8;
     for(const category in categories) {
         if(category == 'pseudo' || category == 'hidden') continue;
@@ -420,7 +436,10 @@ window.constructUI = (renderList) => {
                 });
                 button.on('mouseexit', () => {
                     document.body.style.cursor = 'default';
-                    if(!eventhandler.isPhone) renderList.splice(Element.getElementIndexById('description_' + element));
+                    if(!eventhandler.isPhone) {
+                        const descIdx = Element.getElementIndexById('description_' + element);
+                        if(descIdx != null) renderList.splice(descIdx, 1);
+                    }
                 });
 
                 if(button.bottom > furthestBottom) furthestBottom = button.bottom;
@@ -457,7 +476,7 @@ window.constructUI = (renderList) => {
                 if(id == null) return;
                 for(const button of buttons) button.visible = false;
                 renderList.splice(id, 1);
-                renderList.splice(renderList.indexOf(name), 1);
+                removeFromRenderList(name);
             });
             renderList.push(boundingBox);
         });
@@ -603,8 +622,10 @@ window.constructUI = (renderList) => {
     for(const control of controls) {
         // GitHub Pages is static and cannot handle the POST used to share states.
         if(isGitHubPages && control.name == 'share state') continue;
-        const controlNode = new TextNode(control.symbol, scaleF * 1.8, new Vec2(left - 2 * scaleF, top + toolY), 'right');
-        const name = new TextNode(control.name, scaleF, new Vec2(left + 4 * scaleF, top + toolY + 3 * scaleF * 1.8));
+        const symbol = control.name == 'pause' && paused ? '' : control.symbol;
+        const label = control.name == 'pause' && paused ? 'RESUME' : control.name;
+        const controlNode = new TextNode(symbol, scaleF * 1.8, new Vec2(left - 2 * scaleF, top + toolY), 'right');
+        const name = new TextNode(label, scaleF, new Vec2(left + 4 * scaleF, top + toolY + 3 * scaleF * 1.8));
         name.visible = false;
         controlNode.on('mouseenter', () => {
             document.body.style.cursor = 'pointer';
@@ -635,6 +656,7 @@ window.constructUI = (renderList) => {
     rendererBadge.id = 'renderer_status';
 
     const rendererTooltip = new TextNode(rendererDescription, scaleF * 0.6, new Vec2((left + right) / 2, bottom - 14 * scaleF), 'center');
+    rendererTooltipNode = rendererTooltip;
     rendererTooltip.clr = rendererBadge.clr;
     rendererTooltip.visible = false;
     rendererBadge.on('mouseenter', () => {

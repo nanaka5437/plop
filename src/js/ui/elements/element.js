@@ -48,7 +48,7 @@ let frameExplosionPower = 0;
     window.renderList = [];
 
     setInterval(() => {
-        if(typeof wasm == 'undefined' || typeof infoNode == 'undefined') return;
+        if(typeof wasm == 'undefined' || typeof infoNode == 'undefined' || typeof imageData == 'undefined' || !imageData) return;
         let temperature = '0';
         let tile = 'VOID';
         const {x,y} = eventhandler.getCanvasCoords();
@@ -85,19 +85,18 @@ let frameExplosionPower = 0;
         ctx.putImageData(imageData, 0, 0);
     }, 50);
 
-    window.addEventListener('resize', () => {
+    function syncUICanvas(rebuild) {
         uiCanvas.width = window.innerWidth;
         uiCanvas.height = window.innerHeight;
         ctx.strokeStyle = '#ffffff';
-        renderList.length = 0;
-        window.constructUI(renderList)
-    });
-    window.addEventListener('load', () => {
-        uiCanvas.width = window.innerWidth;
-        uiCanvas.height = window.innerHeight;
-        ctx.strokeStyle = '#ffffff';
-        renderList.length = 0;
-    });
+        if(rebuild && typeof wasm !== 'undefined' && typeof renderer !== 'undefined' &&
+           typeof elementInBrush !== 'undefined' && typeof window.constructUI === 'function') {
+            renderList.length = 0;
+            window.constructUI(renderList);
+        }
+    }
+    window.addEventListener('resize', () => syncUICanvas(true));
+    window.addEventListener('load', () => syncUICanvas(renderList.length > 0));
 })();
 
 function line(x0, y0, x1, y1, callback) {
