@@ -77,12 +77,12 @@ let frameExplosionPower = 0;
         const radiationCoeff = Math.min(0.7, wasm.exports.getNSubatomics() / 15000);
         if(!radiationCoeff) return;
 
-        const imageData = ctx.getImageData(0, 0, uiCanvas.width, uiCanvas.height);
+        const uiImage = ctx.getImageData(0, 0, uiCanvas.width, uiCanvas.height);
 
-        for(let i = 3; i < imageData.data.length; i += 4) {
-            if(imageData.data[i] && Math.random() < radiationCoeff) imageData.data[i] = 0;
+        for(let i = 3; i < uiImage.data.length; i += 4) {
+            if(uiImage.data[i] && Math.random() < radiationCoeff) uiImage.data[i] = 0;
         }
-        ctx.putImageData(imageData, 0, 0);
+        ctx.putImageData(uiImage, 0, 0);
     }, 50);
 
     function syncUICanvas(rebuild) {
