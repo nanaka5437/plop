@@ -43,26 +43,29 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
                 }
             }
         } else {
+            if(el->r0 <= EMPTY || el->r0 >= type_length) {
+                el->r0 = 0;
+                el->rv = 0;
+                return;
+            }
             for(U8 i = 0; i < 8; ++i) {
                 Cell *target = n[i];
                 if(getType(target) == PUMP && target->el->electricityState < 4) {
                     if(target->el->r0) {
-                        update_pump(target->el, target, target->x, target->y);
-                    } else {
-                        target->el->r0 = el->r0;
-                        target->el->rv = el->rv;
-                        el->r0 = 0;
-                        el->rv = 0;
+                        continue;
                     }
-                    break;
+                    target->el->r0 = el->r0;
+                    target->el->rv = el->rv & 7;
+                    el->r0 = 0;
+                    el->rv = 0;
+                    return;
                 }
             }
-            if(!el->r0) return;
             for(U8 i = 0; i < 8; ++i) {
                 Cell *target = n[i];
                 if(getType(target) == EMPTY) {
-                    spawnElement(target, el->r0);
-                    target->el->color = el->rv;
+                    spawnElement(target, (ElementType)el->r0);
+                    if(target->el) target->el->color = el->rv & 7;
                     el->r0 = 0;
                     el->rv = 0;
                     return;
@@ -74,6 +77,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
 
 ElementInfo VARPOST(info) = {
     .handler = VARPREF(update),
+    .attempt = VARPREF(attempt),
 
     .state = s_SOLID,
     .weight = 60,

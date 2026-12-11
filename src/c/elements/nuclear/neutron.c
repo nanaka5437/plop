@@ -10,7 +10,6 @@ _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
     #define REPLACEWITH(x) freeCell(target); spawnElement(target, x)
     switch(getType(target)) {
         case UNBREAKABLECLONER : return 0;
-        case ELECTRON : REPLACEWITH(STEAM); freeCell(cell); return 0;
         case EMPTY : moveElement(cell, target); return 1;
         case SEED :
         case PELLET :

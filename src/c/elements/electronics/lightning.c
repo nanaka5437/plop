@@ -19,8 +19,6 @@ _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
 
     switch(getType(target)) {
         case WATER : if(isEmpty) spawnElement(rand, STEAM);
-        case PHOTON :
-        case ELECTRON :
         case NEUTRON : freeCell(target);
         case EMPTY : 
             spawnElement(target, LIGHTNING);
