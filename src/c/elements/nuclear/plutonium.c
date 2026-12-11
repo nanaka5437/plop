@@ -13,14 +13,14 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
         Cell *target = getCell(x + RANDDIR, y + RANDDIR);
         if(getType(target) == EMPTY) {
             if(randEveryU8(4)) spawnElement(target, NEUTRON);
-            el->rv -= 1;
-        } else if((getType(target) == POLONIUM || getType(target) == PLUTONIUM) && randEveryU32(300)) {
+            if(el->rv > 0) el->rv -= 1;
+        } else if(target != cell && (getType(target) == POLONIUM || getType(target) == PLUTONIUM) && randEveryU32(300)) {
             freeCell(target);
             spawnElement(target, NEUTRON);
-            el->rv -= 4;
+            el->rv = el->rv > 4 ? el->rv - 4 : 0;
         } else if(randEveryU8(9)) {
             createSubatomic(x, y, randomBool() ? 0xfe : 0xff);
-            el->rv -= 1;
+            if(el->rv > 0) el->rv -= 1;
         }
     }
 
@@ -40,8 +40,13 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     } else el->halted = 0;
 }
 
+void VARPREF(init)(Element *el) {
+    if(el->rv == 0) el->rv = 1;
+}
+
 ElementInfo VARPOST(info) = {
     .handler = VARPREF(update),
+    .init = VARPREF(init),
 
     .state = s_SOLID,
     .solid = (SolidInfo){

@@ -13,7 +13,8 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     U8 elecLeft = !left || !left->el ? 0 : left->el->electricityState;
     U8 elecRight = !right || !right->el ? 0 : right->el->electricityState;
 
-    if(elecLeft == elecRight || elecLeft == 15 || elecRight == 15) return;
+    if(elecLeft == elecRight || el->electricityState == 15 || elecLeft == 15 || elecRight == 15) return;
+    if((elecLeft == 0 && elecRight == 14) || (elecRight == 0 && elecLeft == 14)) return;
     _Bool moveLeft = elecLeft < elecRight;
 
     for(U8 i = 1; i <= 6; ++i) {
