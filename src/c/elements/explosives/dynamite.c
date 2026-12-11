@@ -9,7 +9,7 @@
 void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     if(el->r0 || el->electricityState) {
         freeCell(cell);
-        explode(x, y, el->rv % 30);
+        explode(x, y, (el->rv % 30) + 1);
     }
 }
 
@@ -25,6 +25,7 @@ ElementInfo VARPOST(info) = {
     .state = s_SOLID,
     .weight = 30,
     .isStatic = 1,
+    .conductive = 1,
     .explosionResistance = 8,
     .baseColor = TOHSL(0, 73, 63)
 };
