@@ -9,8 +9,8 @@
 _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
     ElementType type = (ElementType)el->r0;
     switch(getType(target)) {
-        case EMPTY : moveElement(cell, target);
-        case DEBRIS : return 1;
+        case EMPTY : moveElement(cell, target); return 1;
+        case DEBRIS : swapElements(cell, target); return 1;
         default :
             if(randEveryU8(10)) {
                 freeCell(cell);
@@ -32,7 +32,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     el->sbpx += (bvx - 7.5f) / 7.5f * info->weight;
     el->sbpy += (bvy - 7.5f) / 7.5f * info->weight;
 
-    if(randEveryU8(4)) APPROACH(bvx, 10, 0.9);
+    if(randEveryU8(4)) { if(bvx < 7) bvx += 1; else if(bvx > 8) bvx -= 1; }
     if(bvy < 15 && randEveryU8(10)) bvy += 1;
     el->rv = bvx | (bvy << 4);
 

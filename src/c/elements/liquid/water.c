@@ -41,7 +41,7 @@ _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
                 } else if(target->el->type == ICE && cell->temperature < -1.3f) {
                     freeCell(cell);
                     spawnElement(cell, ICE);
-                    return 1;
+                    return 0;
                 }
                 return 0;
             case s_PLASMA :

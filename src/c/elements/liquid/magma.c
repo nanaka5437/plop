@@ -52,8 +52,10 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
     APPROACHIFLESS(fluid.density[cell->fluidInd], 1000.0f, 0.95);
     
     if(randomBool()) update_liquid(cell);
+    if(!el->cell) return;
+    cell = el->cell;
     if(randEveryU8(40)) {
-        Cell *target = getCell(x + RANDDIR, y + RANDDIR);
+        Cell *target = getCell(cell->x + RANDDIR, cell->y + RANDDIR);
         if(getType(target) == EMPTY) {
             spawnElement(target, FIRE);
             target->el->rv %= 30;
