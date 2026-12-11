@@ -39,10 +39,15 @@
         if(bSize >= 1e+7) return $.responseCode = 413;
         try {
             const raw = inflate(buffer);
-            const magic = Buffer.from('PLOP :]\0');
+            const currentMagic = Buffer.from('PLOP :}\0');
+            const legacyMagic = Buffer.from('PLOP :]\0');
+            let matchesCurrent = raw.length >= 8;
+            let matchesLegacy = raw.length >= 8;
             for(let i = 0; i < 8; ++i) {
-                if(raw[i] != magic[i]) return $.responseCode = 400;
+                if(raw[i] != currentMagic[i]) matchesCurrent = false;
+                if(raw[i] != legacyMagic[i]) matchesLegacy = false;
             }
+            if(!matchesCurrent && !matchesLegacy) return $.responseCode = 400;
         } catch(e) {
             return $.responseCode = 400;
         }

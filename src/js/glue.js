@@ -230,6 +230,7 @@ const controls = [
         }
     }, {
         name: 'save state',
+        mutates: true,
         symbol: '\u0016',
         callback() {
             state = exportData();
@@ -255,7 +256,7 @@ const controls = [
             a.download = 'state.plop';
             document.body.appendChild(a);
             a.click();
-            window.URL.revokeObjectURL(url);
+            setTimeout(() => window.URL.revokeObjectURL(url), 1000);
             a.remove();
         }
     }, {
@@ -292,7 +293,7 @@ const controls = [
                     'Content-Size': state.byteLength
                 },
                 method: 'POST',
-                body: state.buffer
+                body: state
             }).then(res => {
                 if(res.ok) {
                     res.text().then(id => {
@@ -355,7 +356,11 @@ const controls = [
                     }
                     isUploading = false;
                 }
-            })
+            }).catch(err => {
+                console.error('Failed to upload shared state:', err);
+                alert('Failed to upload state, please try again later!');
+                isUploading = false;
+            });
         }
     }
 ]
@@ -725,7 +730,11 @@ void async function main() {
                     setSize(4);
                     loop();
                 }
-            })
+            }).catch(err => {
+                console.error('Failed to load shared state:', err);
+                setSize(4);
+                loop();
+            });
         } else {
             setSize(4);
             loop();
