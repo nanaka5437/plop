@@ -267,13 +267,15 @@ const controls = [
             inp.style.display = 'none';
             document.body.appendChild(inp);
             inp.oninput = () => {
+                if(!inp.files || !inp.files.length) return;
                 const reader = new FileReader();
-                reader.onloadend = () => {
+                reader.onload = () => {
+                    if(!reader.result) return;
                     const res = new Uint8Array(reader.result);
                     mutateSimulation(() => {
                         if(importData(res)) state = res;
                     });
-                }
+                };
                 reader.readAsArrayBuffer(inp.files[0]);
             }
             inp.click();

@@ -36,7 +36,11 @@ class LineTool {
 
     onup({x,y}) {
         this.drawing = false;
-        if(this.tAX != -1 && this.tAY != -1) line(this.tAX, this.tAY, x, y, this.applyPaint);
+        if(this.tAX != -1 && this.tAY != -1 && canvas.width > 0 && canvas.height > 0) {
+            const cx = Math.max(0, Math.min(canvas.width - 1, x));
+            const cy = Math.max(0, Math.min(canvas.height - 1, y));
+            line(this.tAX, this.tAY, cx, cy, this.applyPaint);
+        }
         this.tAX = -1;
         this.tAY = -1;
     }

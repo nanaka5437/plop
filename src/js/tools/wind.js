@@ -18,7 +18,8 @@ class WindTool {
             let pvx = this.mx;
             let pvy = this.my;
             line(this.mx, this.my, x, y, (cx, cy) => {
-                callSimulationExport('fluidVelocity', cx, cy, (cx - pvx) * areaOfEffect * 2.5, (cy - pvy) * areaOfEffect * 2.5 + 1);
+                const scale = (areaOfEffect || 1) * 2.5;
+                callSimulationExport('fluidVelocity', cx, cy, (cx - pvx) * scale, (cy - pvy) * scale);
                 pvx = cx;
                 pvy = cy;
             });
