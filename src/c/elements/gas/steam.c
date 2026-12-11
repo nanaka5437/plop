@@ -28,8 +28,10 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
         if(getType(target) == EMPTY && randomBool()) spawnElement(target, LIGHTNING);
         el->r0 = 8;
     }
-    if(el->rv == 0) el->r0 -= 1;
-    if(cell->temperature < 100.0f) el->rv -= 1;
+    if(cell->temperature < 100.0f) {
+        el->rv -= 1;
+        if(el->rv == 0) el->r0 -= 1;
+    }
 
     el->sbpy += (cell->y > (randomU8() % 50 + 20) ? -1 : 1) * 0.4;
     if(cell->x < 10) el->sbpx += 0.4;
@@ -39,8 +41,10 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
         if(randEveryU8(4)) cell->el->color += 1;
     }
 
+    if(!el->cell) return;
+    cell = el->cell;
     if(el->r0 < 2 && randEveryU32(500000)) {
-        Cell *target = getCell(x, y + 1);
+        Cell *target = getCell(cell->x, cell->y + 1);
         if(getType(target) == EMPTY) spawnElement(target, LIGHTNING);
     }
 }

@@ -26,7 +26,7 @@ _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
                     return 1;
                 } else {
                     spawnA = getCell(cell->x + RANDDIR, cell->y + RANDDIR);
-                    switch(getType(spawnA)) {
+                    if(spawnA && spawnA != cell) switch(getType(spawnA)) {
                         case PELLET :
                         case PLANT :
                         case SEED :
@@ -69,6 +69,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
             return;
         }
         attempt_seed(el, cell, getCell(x + RANDDIR, y - 1));
+        if(!el->cell) return;
         if(randEveryU8(8)) {
             Cell *target = getCell((randomBool() ? RANDDIR : 0) + x, y);
             if(getType(target) == EMPTY) {
@@ -87,7 +88,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
 }
 
 void VARPREF(init)(Element *el) {
-    el->rv %= 15 + 20;
+    el->rv = (el->rv % 15) + 20;
 }
 
 ElementInfo VARPOST(info) = {

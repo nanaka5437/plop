@@ -17,7 +17,7 @@ ElementInfo VARPOST(info) = {
     .attempt = VARPREF(attempt),
 
     .temp = (TemperatureInfo){
-        .insolation = 1.7f
+        .insolation = 1.0f
     },
 
     .state = s_SOLID,

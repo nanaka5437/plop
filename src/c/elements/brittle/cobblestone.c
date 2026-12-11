@@ -29,6 +29,7 @@ _Bool VARPREF(attempt)(Element *el, Cell *cell, Cell *target) {
 }
 
 void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
+    el->r0 = 0;
     if(cell->temperature >= 900.0f) {
         freeCell(cell);
         spawnElement(cell, MAGMA);

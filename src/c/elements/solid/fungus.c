@@ -18,7 +18,7 @@ void VARPREF(update)(Element *el, Cell *cell, U16 x, U16 y) {
                     if(randEveryU8(4 * 8)) el->color += 1;
                     break;
                 default :
-                    if(info->state == s_SOLID && randEveryU8(info->weight * 4 + 15)) {
+                    if(info->state == s_SOLID && randEveryU32((U32)(info->weight * 4 + 15))) {
                         freeCell(target);
                         spawnElement(target, FUNGUS);
                     }
