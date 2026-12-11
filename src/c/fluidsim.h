@@ -17,10 +17,9 @@ typedef struct FluidSim {
     F32 *vy0;
 } FluidSim;
 
-FluidSim *initFluid(F32 diffusion, F32 viscosity, F32 dt);
 void stepFluid(void);
 void stepFluidVelocity(void);
-void configureFluid(U16 size);
+_Bool configureFluid(U16 size);
 
 extern F32 FSCALE;
 extern FluidSim fluid;

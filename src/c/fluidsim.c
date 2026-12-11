@@ -3,23 +3,41 @@
 #include "elements/elements.h"
 #include "walloc.h"
 
-void configureFluid(U16 size) {
+_Bool configureFluid(U16 size) {
+    if(size == 0) return 0;
+    uint64_t count64 = (uint64_t)size * (uint64_t)size;
+    if(count64 > ((uint64_t)((size_t)-1)) / sizeof(F32)) return 0;
+    size_t bytes = (size_t)count64 * sizeof(F32);
+
+    F32 *ns = malloc(bytes);
+    F32 *nd = malloc(bytes);
+    F32 *nvx = malloc(bytes);
+    F32 *nvy = malloc(bytes);
+    F32 *nvx0 = malloc(bytes);
+    F32 *nvy0 = malloc(bytes);
+    if(!ns || !nd || !nvx || !nvy || !nvx0 || !nvy0) {
+        free(ns); free(nd); free(nvx);
+        free(nvy); free(nvx0); free(nvy0);
+        return 0;
+    }
+
     if(fluid.s) {
         free(fluid.s); free(fluid.density); free(fluid.vx);
         free(fluid.vy); free(fluid.vx0); free(fluid.vy0);
     }
     fluid.size = size;
-    U32 count = size * size;
-    fluid.s = malloc(count * sizeof(F32));
-    fluid.density = malloc(count * sizeof(F32));
-    fluid.vx = malloc(count * sizeof(F32));
-    fluid.vy = malloc(count * sizeof(F32));
-    fluid.vx0 = malloc(count * sizeof(F32));
-    fluid.vy0 = malloc(count * sizeof(F32));
+    fluid.s = ns;
+    fluid.density = nd;
+    fluid.vx = nvx;
+    fluid.vy = nvy;
+    fluid.vx0 = nvx0;
+    fluid.vy0 = nvy0;
+    U32 count = (U32)count64;
     while(count --> 0) {
         fluid.s[count] = fluid.density[count] = 5.0f;
         fluid.vx[count] = fluid.vy[count] = fluid.vx0[count] = fluid.vy0[count] = 0.0f;
     }
+    return 1;
 }
 
 void set_bnd(U8 b, F32 *x) {
@@ -95,11 +113,15 @@ void project(F32 *velocX, F32 *velocY, F32 *p, F32 *div) {
 }
 
 F64 floor(F64 num) {
-    if (num >= INT32_MAX || num <= INT64_MIN || num != num) return num;
+    uint64_t bits = 0;
+    memcpy(&bits, &num, sizeof(bits));
+    /* NaN or Inf (safe under -Ofast / -ffinite-math-only) */
+    if ((bits & 0x7ff0000000000000ULL) == 0x7ff0000000000000ULL) return num;
+    if (num >= 4503599627370496.0 || num <= -4503599627370496.0) return num;
     int64_t n = (int64_t)num;
     F64 d = (F64)n;
-    if (d == num || num >= 0) return d;
-    else return d - 1;
+    if (d == num || num >= 0.0) return d;
+    else return d - 1.0;
 }
 
 void advect(U8 b, F32 *d, F32 *d0, F32 *velocX, F32 *velocY, F32 dt) {
@@ -123,12 +145,12 @@ void advect(U8 b, F32 *d, F32 *d0, F32 *velocX, F32 *velocY, F32 dt) {
         x    = iF32 - tmp1; 
         y    = jF32 - tmp2;
 
-        if (x < 0.5f) x = 0.5f; 
-        if (x > NF32 + 0.5f) x = NF32 + 0.5f; 
-        i0 = floor(x); 
+        if (x < 0.5f) x = 0.5f;
+        if (x > NF32 - 1.5f) x = NF32 - 1.5f;
+        i0 = floor(x);
         i1 = i0 + 1.0f;
-        if (y < 0.5f) y = 0.5f; 
-        if (y > NF32 + 0.5f) y = NF32 + 0.5f; 
+        if (y < 0.5f) y = 0.5f;
+        if (y > NF32 - 1.5f) y = NF32 - 1.5f;
         j0 = floor(y);
         j1 = j0 + 1.0f; 
 

@@ -33,37 +33,68 @@ export void changeScene(U8 scene) {
 }
 
 export void setSizeWithFluid(U16 w, U16 h, _Bool voidScene, U16 fluidSize) {
-    if(width) {
-        U32 i = width * height;
-        while(i --> 0) {
-            if(cells[i].el) free(cells[i].el);
-        }
-        free(cells);
-        free(imageData);
-        free(renderBaseData);
-        free(renderTemperatureData);
-    } else {
+    if(w == 0 || h == 0 || fluidSize == 0) return;
+    uint64_t len64 = (uint64_t)w * (uint64_t)h;
+    if(len64 > ((uint64_t)((size_t)-1)) / sizeof(Cell)) return;
+    U32 len = (U32)len64;
+
+    if(!width) {
         fluid.dt = 0.0005f;
         fluid.diff = 0.1f;
         fluid.visc = 0.000000000002f;
         setup_cells();
     }
-    
+
+    U32 *newImageData = (U32 *)malloc((size_t)len * sizeof(U32));
+    U32 *newRenderBaseData = (U32 *)malloc((size_t)len * sizeof(U32));
+    F32 *newRenderTemperatureData = (F32 *)malloc((size_t)len * sizeof(F32));
+    Cell *newCells = (Cell *)malloc((size_t)len * sizeof(Cell));
+    if(!newImageData || !newRenderBaseData || !newRenderTemperatureData || !newCells) {
+        free(newImageData);
+        free(newRenderBaseData);
+        free(newRenderTemperatureData);
+        free(newCells);
+        return;
+    }
+
+    if(!configureFluid(fluidSize)) {
+        free(newImageData);
+        free(newRenderBaseData);
+        free(newRenderTemperatureData);
+        free(newCells);
+        return;
+    }
+
+    if(width) {
+        U32 oldLen = (U32)width * (U32)height;
+        while(oldLen --> 0) {
+            if(cells[oldLen].el) free(cells[oldLen].el);
+        }
+        free(cells);
+        free(imageData);
+        free(renderBaseData);
+        free(renderTemperatureData);
+    }
+
     width = w;
     height = h;
-    U32 len = width * height;
+    imageData = newImageData;
+    renderBaseData = newRenderBaseData;
+    renderTemperatureData = newRenderTemperatureData;
+    cells = newCells;
 
-    configureFluid(fluidSize);
     U16 N = fluid.size;
-    FSCALE = (F32)w / N;
-
-    imageData = (U32 *)malloc(len * sizeof (U32));
-    renderBaseData = (U32 *)malloc(len * sizeof (U32));
-    renderTemperatureData = (F32 *)malloc(len * sizeof (F32));
-    cells = (Cell *)malloc(len * sizeof (Cell));
+    FSCALE = (F32)w / (F32)N;
+    F32 hFScale = FSCALE * 0.5f;
 
     U32 i = 0;
     for(U16 y = 0; y < height; ++y) {
+        I32 fy0 = (I32)(((F32)y - hFScale) / FSCALE);
+        I32 fy1 = (I32)(((F32)y + FSCALE) / FSCALE);
+        if(((F32)y - hFScale) < 0.0f) fy0 = 0;
+        fy0 = CLAMP(fy0, 0, (I32)N - 1);
+        fy1 = CLAMP(fy1, 0, (I32)N - 1);
+
         for(U16 x = 0; x < width; ++x) {
             cells[i].x = x;
             cells[i].y = y;
@@ -71,29 +102,39 @@ export void setSizeWithFluid(U16 w, U16 h, _Bool voidScene, U16 fluidSize) {
             cells[i].el = NULL;
             cells[i].temperature = 5.0f;
 
-            F32 hFScale = FSCALE * 0.5f;
+            I32 fx0 = (I32)(((F32)x - hFScale) / FSCALE);
+            I32 fx1 = (I32)(((F32)x + FSCALE) / FSCALE);
+            if(((F32)x - hFScale) < 0.0f) fx0 = 0;
+            fx0 = CLAMP(fx0, 0, (I32)N - 1);
+            fx1 = CLAMP(fx1, 0, (I32)N - 1);
 
-            cells[i].fluidNodes[0] = CLAMP((U16)(y - hFScale) / FSCALE, 0, N - 1) * N + CLAMP((U16)(x - hFScale) / FSCALE, 0, N - 1);
-            cells[i].fluidNodes[1] = CLAMP((U16)(y - hFScale) / FSCALE, 0, N - 1) * N + CLAMP((U16)(x + FSCALE) / FSCALE, 0, N - 1);
-            cells[i].fluidNodes[2] = CLAMP((U16)(y + FSCALE) / FSCALE, 0, N - 1) * N + CLAMP((U16)(x - hFScale) / FSCALE, 0, N - 1);
-            cells[i].fluidNodes[3] = CLAMP((U16)(y + FSCALE) / FSCALE, 0, N - 1) * N + CLAMP((U16)(x + FSCALE) / FSCALE, 0, N - 1);
+            cells[i].fluidNodes[0] = (U32)fy0 * N + (U32)fx0;
+            cells[i].fluidNodes[1] = (U32)fy0 * N + (U32)fx1;
+            cells[i].fluidNodes[2] = (U32)fy1 * N + (U32)fx0;
+            cells[i].fluidNodes[3] = (U32)fy1 * N + (U32)fx1;
 
-            //if(i == 0) env_log(cells[i].fluidNodes[0], cells[i].fluidNodes[1], cells[i].fluidNodes[2], cells[i].fluidNodes[3]);
-
-            F32 max = 0;
+            F32 maxDist = 0.0f;
+            F32 minDist = 1e30f;
+            cells[i].fluidInd = cells[i].fluidNodes[0];
             for(U8 j = 0; j < 4; ++j) {
-                U32 fx = (cells[i].fluidNodes[j] % N) * FSCALE;
-                U32 fy = (cells[i].fluidNodes[j] / N) * FSCALE;
+                F32 fx = (F32)(cells[i].fluidNodes[j] % N) * FSCALE;
+                F32 fy = (F32)(cells[i].fluidNodes[j] / N) * FSCALE;
+                F32 dx = fx - (F32)x;
+                F32 dy = fy - (F32)y;
+                F32 distSq = dx * dx + dy * dy;
 
-                cells[i].fluidNodeWeights[j] = (fx - x) * (fx - x) + (fy - y) * (fy - y);
-                if(cells[i].fluidNodeWeights[j] > max) {
-                    max = cells[i].fluidNodeWeights[j];
+                cells[i].fluidNodeWeights[j] = distSq;
+                if(distSq > maxDist) {
+                    maxDist = distSq;
+                }
+                if(distSq < minDist) {
+                    minDist = distSq;
                     cells[i].fluidInd = cells[i].fluidNodes[j];
                 }
             }
 
             for(U8 j = 0; j < 4; ++j) {
-                cells[i].fluidNodeWeights[j] = 1 - cells[i].fluidNodeWeights[j] / (max + 1);
+                cells[i].fluidNodeWeights[j] = 1.0f - cells[i].fluidNodeWeights[j] / (maxDist + 1.0f);
             }
             i += 1;
         }
@@ -185,17 +226,17 @@ static void tickCellBody(Cell *cell) {
 
         cell = el->cell;
         if(info->weight) {
-            I8 dirX = cell->x - sx;
-            I8 dirY = cell->y - sy;
+            I32 dirX = (I32)cell->x - (I32)sx;
+            I32 dirY = (I32)cell->y - (I32)sy;
             if(dirX > 0) {
-                APPROACHIFLESS(fluid.vx[cell->fluidInd], info->weight * 1.1, 1 / (dirX));
+                APPROACHIFLESS(fluid.vx[cell->fluidInd], info->weight * 1.1f, 1.0f / (F32)(dirX + 1));
             } else if(dirX < 0) {
-                APPROACHIFMORE(fluid.vx[cell->fluidInd], info->weight * -1.1, 1 / -(dirX));
+                APPROACHIFMORE(fluid.vx[cell->fluidInd], info->weight * -1.1f, 1.0f / (F32)(-dirX + 1));
             }
             if(dirY > 0) {
-                APPROACHIFLESS(fluid.vy[cell->fluidInd], info->weight * 1.1, 1 / (dirY));
+                APPROACHIFLESS(fluid.vy[cell->fluidInd], info->weight * 1.1f, 1.0f / (F32)(dirY + 1));
             } else if(dirY < 0) {
-                APPROACHIFMORE(fluid.vy[cell->fluidInd], info->weight * -1.1, 1 / -(dirY));
+                APPROACHIFMORE(fluid.vy[cell->fluidInd], info->weight * -1.1f, 1.0f / (F32)(-dirY + 1));
             }
         }
 
