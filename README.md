@@ -1,7 +1,7 @@
 # PLOP
-**[A fully-featured Falling-Sand game powered by WebAssembly!](https://nanamitm.github.io/plop/)**
+**[A fully-featured Falling-Sand game powered by WebAssembly!](https://nanaka5437.github.io/plop/)**
 
-[![haii~ i hope u like tha thing :\]](https://nanamitm.github.io/plop/logo.png)](https://nanamitm.github.io/plop/)
+[![haii~ i hope u like tha thing :\]](https://nanaka5437.github.io/plop/logo.png)](https://nanaka5437.github.io/plop/)
 
 # Background
 ## What?
@@ -18,9 +18,9 @@ The fluid grid scales automatically with the canvas: 75² below 600 pixels,
 You can manually select the fluid resolution by appending one of these query
 parameters to the URL:
 
-- [`?fluid=75`](https://nanamitm.github.io/plop/?fluid=75)
-- [`?fluid=150`](https://nanamitm.github.io/plop/?fluid=150)
-- [`?fluid=300`](https://nanamitm.github.io/plop/?fluid=300)
+- [`?fluid=75`](https://nanaka5437.github.io/plop/?fluid=75)
+- [`?fluid=150`](https://nanaka5437.github.io/plop/?fluid=150)
+- [`?fluid=300`](https://nanaka5437.github.io/plop/?fluid=300)
 
 The manual setting overrides the automatic choice when the requested fluid
 grid fits inside the canvas. Saved states retain their fluid resolution, and
@@ -67,4 +67,4 @@ The check requires a WebGPU adapter and also exercises the Canvas2D fallback.
 
 # License
 
-This project is licensed under the [GNU General Public License v3.0](https://github.com/nanamitm/plop/blob/master/LICENSE). You may copy, distribute, and modify the software as long as you track changes/dates in the source files. Any modifications to this project must be made available under the GPL along with build & install instructions.
+This project is licensed under the [GNU General Public License v3.0](https://github.com/nanaka5437/plop/blob/master/LICENSE). You may copy, distribute, and modify the software as long as you track changes/dates in the source files. Any modifications to this project must be made available under the GPL along with build & install instructions.
