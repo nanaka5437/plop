@@ -12,8 +12,8 @@ function sources(dir) {
 }
 const sanitized = process.argv.includes('--sanitize');
 const output = path.join(build, sanitized ? 'sim-null.wasm' : 'sim.wasm');
-execFileSync('clang', ['-O3', '-ffast-math', '-DNDEBUG', '--target=wasm32',
-    '--no-standard-libraries', '-Wno-switch', '-Wl,--no-entry', '-Wl,--export-dynamic',
+execFileSync('clang', ['-Oz', '-ffast-math', '-DNDEBUG', '--target=wasm32',
+    '--no-standard-libraries', '-Wno-switch', '-Wl,--no-entry', '-Wl,--export-dynamic', '-Wl,--strip-all',
     ...(sanitized ? ['-fsanitize=null', '-fsanitize-trap=null'] : []),
     '-o', output, ...sources(path.join(root, 'src', 'c')), path.join(__dirname, 'sim-fixtures.c')], {stdio: 'inherit'});
 async function fresh(side = 75, fluid = 75) {

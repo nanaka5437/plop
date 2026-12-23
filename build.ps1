@@ -19,10 +19,10 @@ $cFiles = Get-ChildItem -Path './src/c' -Filter '*.c' -Recurse | ForEach-Object 
 
 Write-Host "Compiling $($cFiles.Count) C files -> build/sim.wasm ..."
 $clangArgs = @(
-    '-O3', '-ffast-math', '-DNDEBUG', '-Wall', '-Wextra',
+    '-Oz', '-ffast-math', '-DNDEBUG', '-Wall', '-Wextra',
     '--target=wasm32', '--no-standard-libraries',
     '-Wno-unused-parameter', '-Wno-switch',
-    '-Wl,--no-entry', '-Wl,--export-dynamic',
+    '-Wl,--no-entry', '-Wl,--export-dynamic', '-Wl,--strip-all',
     '-o', 'build/sim.wasm'
 ) + $cFiles
 & clang @clangArgs

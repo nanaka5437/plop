@@ -3,8 +3,8 @@ compile:
 	@rm -f ./build/*
 
 	@clang \
-		-Ofast -DNDEBUG -Wall -Wextra --target=wasm32 --no-standard-libraries -Wno-unused-parameter -Wno-switch\
-		-Wl,--no-entry -Wl,--export-dynamic \
+		-Oz -ffast-math -DNDEBUG -Wall -Wextra --target=wasm32 --no-standard-libraries -Wno-unused-parameter -Wno-switch\
+		-Wl,--no-entry -Wl,--export-dynamic -Wl,--strip-all \
 		-o build/sim.wasm \
 		$(shell find ./src/c -name '*.c')
 
